@@ -1,0 +1,44 @@
+{
+  "_comment": "保活控制台配置 v1.2。镜像内只带此空模板，真实账号密码由网页填写并保存在挂载卷 config/config.json。",
+  "site": { "base_url": "https://kp.m-team.cc", "login_path": "/login" },
+  "account": { "username": "", "password": "" },
+  "network": {
+    "proxy": "http://192.168.3.201:7890",
+    "proxy_first": true,
+    "nav_timeout_ms": 60000,
+    "page_ready_timeout_ms": 45000
+  },
+  "browser": {
+    "headless": true,
+    "profile_dir": "config/mteam_profile",
+    "locale": "zh-CN",
+    "timezone": "Asia/Shanghai",
+    "viewport": { "width": 1440, "height": 900 },
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36",
+    "typing_delay_ms": 90
+  },
+  "captcha": { "mode": "web", "max_wait_sec": 600, "poll_sec": 3, "save_image": true },
+  "run": { "log_file": "logs/mteam.log", "screenshot_dir": "logs/screenshots" },
+  "sites": [
+    {
+      "id": "mteam",
+      "name": "M-Team",
+      "enabled": true,
+      "base_url": "https://kp.m-team.cc",
+      "login_path": "/login",
+      "username": "",
+      "password": "",
+      "proxy": "http://192.168.3.201:7890",
+      "profile_dir": "config/mteam_profile",
+      "selectors": {
+        "username": "#username",
+        "password": "#password",
+        "submit": "",
+        "captcha": ""
+      },
+      "captcha_words": ["驗證碼", "验证码", "captcha"],
+      "login_url_keywords": ["login"],
+      "body_min": 20
+    }
+  ]
+}

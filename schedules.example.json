@@ -1,0 +1,7 @@
+{
+  "timezone": "Asia/Shanghai",
+  "schedules": [
+    { "id": "daily-1", "type": "daily", "time": "09:00", "enabled": true },
+    { "id": "daily-2", "type": "daily", "time": "21:00", "enabled": true }
+  ]
+}

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多站点保活控制台</title>
+<style>
+  :root{--bg:#f5f7fb;--card:#fff;--line:#e5e9f0;--text:#1f2937;--muted:#6b7280;--accent:#2563eb;--accent-soft:#eaf1ff;--ok:#059669;--warn:#d97706;--err:#dc2626;--shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.05)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  .wrap{max-width:1280px;margin:0 auto;padding:24px 20px 48px}
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+  h1{font-size:20px;margin:0}.sub{color:var(--muted);font-size:12px}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:600}
+  .pill.ok{background:#e7f7f0;color:var(--ok)}.pill.warn{background:#fff3e0;color:var(--warn)}.pill.err{background:#fdeaea;color:var(--err)}
+  .dot{width:7px;height:7px;border-radius:50%;background:currentColor}.spacer{flex:1}
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:18px 20px}
+  .col-12{grid-column:span 12}.col-8{grid-column:span 8}.col-7{grid-column:span 7}.col-5{grid-column:span 5}.col-4{grid-column:span 4}
+  @media(max-width:900px){.col-8,.col-7,.col-5,.col-4{grid-column:span 12}}
+  .card h2{font-size:15px;margin:0 0 14px;display:flex;align-items:center;gap:8px}
+  .card h2::before{content:"";width:3px;height:15px;background:var(--accent);border-radius:2px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px 14px}.stat .k{color:var(--muted);font-size:11px;margin-bottom:5px}.stat .v{font-size:16px;font-weight:650;word-break:break-all}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+  input[type=text],input[type=password],input[type=number],select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--text);font:inherit;font-size:13px;outline:none}
+  input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+  .row{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:10px}.row.one{grid-template-columns:1fr}.row.four{grid-template-columns:1.2fr 1.4fr 1fr 1fr}
+  button{border:0;border-radius:9px;padding:9px 15px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .btn{background:var(--accent);color:#fff}.btn:hover{background:#1d4ed8}.btn.soft{background:var(--accent-soft);color:var(--accent)}.btn.ghost{background:#f1f5f9;color:#475569}
+  .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:6px;align-items:center}
+  .toggle{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap;cursor:pointer}.toggle input{accent-color:var(--accent);width:15px;height:15px}
+  .icon-btn{padding:6px 10px;font-size:12px}
+  .site{border:1px solid var(--line);border-radius:11px;padding:13px 14px;margin-bottom:12px;background:#fbfcfe}
+  .site .row.four input{font-size:12px;padding:8px 9px}
+  details{margin-top:8px}summary{cursor:pointer;font-size:12px;color:var(--accent)}
+  .sch{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:9px;background:#fbfcfe}
+  .sch input[type=text]{width:92px}.sch input[type=number]{width:92px}.sch .grow{flex:1}
+  pre{background:#0f172a;color:#d7e3f4;border-radius:10px;padding:13px 15px;font:12px/1.6 Consolas,"Courier New",monospace;height:270px;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:0}
+  .hint{font-size:11px;color:var(--muted);margin-top:8px}
+  .captcha-box{display:none;margin-top:14px;padding:14px;border:1px solid #fcd34d;background:#fffbeb;border-radius:10px}
+  .captcha-box img{max-width:100%;max-height:260px;border:1px solid var(--line);border-radius:8px;display:block;margin-bottom:10px}
+  .toast{position:fixed;right:22px;bottom:22px;background:#111827;color:#fff;padding:11px 16px;border-radius:10px;font-size:13px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:50}
+  .toast.show{opacity:1;transform:none}.code{font-family:Consolas,monospace;background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12px}
+  .res{font-size:12px;margin-top:6px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>多站点保活控制台</h1>
+    <span class="pill" id="statusPill"><span class="dot"></span>加载中</span>
+    <span class="sub" id="serverTime"></span><span class="spacer"></span>
+    <span class="sub">下次自动执行：<b id="nextRun">-</b></span>
+  </header>
+  <div class="grid">
+    <div class="card col-12">
+      <h2>运行状态</h2>
+      <div class="stats">
+        <div class="stat"><div class="k">任务状态</div><div class="v" id="sRun">-</div></div>
+        <div class="stat"><div class="k">最近结果</div><div class="v" id="sResult">-</div></div>
+        <div class="stat"><div class="k">站点 / 登录态</div><div class="v" id="sProfile">-</div></div>
+        <div class="stat"><div class="k">下次执行</div><div class="v" id="sNext">-</div></div>
+      </div>
+      <div class="res" id="siteResults"></div>
+    </div>
+
+    <div class="card col-12">
+      <h2>网站管理</h2>
+      <div id="siteList"></div>
+      <div class="actions">
+        <button class="btn soft" onclick="addSite()">+ 添加网站</button>
+        <button class="btn" onclick="saveSites()">保存网站设置</button>
+      </div>
+      <div class="hint">每个网站独立保存账号、代理和浏览器登录态。用户名/密码选择器留空时用内置默认值；特殊站点可在「高级」里改 CSS 选择器与验证码关键词。</div>
+    </div>
+
+    <div class="card col-7">
+      <h2>定时计划</h2>
+      <div id="schList"></div>
+      <div class="actions">
+        <button class="btn soft" onclick="addSchedule('daily')">+ 每天固定时间</button>
+        <button class="btn ghost" onclick="addSchedule('interval')">+ 每隔 N 分钟</button>
+        <button class="btn" onclick="saveSchedules()">保存定时计划</button>
+      </div>
+      <div class="hint">到点会依次保活所有「启用」的网站。已有登录态时只打开首页确认，不重复提交密码。</div>
+    </div>
+
+    <div class="card col-5">
+      <h2>全局设置</h2>
+      <div class="row one"><div><label>默认代理（站点可单独覆盖，留空=直连）</label><input id="proxy" type="text" placeholder="http://192.168.3.201:7890"></div></div>
+      <div class="row"><div><label>验证码等待秒数</label><input id="maxWait" type="number" min="30" max="3600"></div>
+        <div><label>打字间隔 ms</label><input id="typingDelay" type="number" min="0" max="500"></div></div>
+      <div class="actions"><button class="btn" onclick="saveConfig()">保存全局设置</button>
+        <label class="toggle"><input id="headless" type="checkbox"> 无头模式（NAS 必选）</label></div>
+    </div>
+
+    <div class="card col-8">
+      <h2>立即执行</h2>
+      <div class="actions">
+        <select id="runSite" style="width:190px"></select>
+        <button class="btn" onclick="run('keepalive')">保活检查</button>
+        <button class="btn soft" onclick="run('force')">强制登录</button>
+        <button class="btn ghost" onclick="run('check')">仅检查登录态</button>
+        <button class="btn ghost" onclick="clearLog()">清屏</button>
+      </div>
+      <pre id="logBox" style="margin-top:14px"></pre>
+      <div class="captcha-box" id="captchaBox">
+        <b>需要人工输入验证码</b>
+        <div class="hint">下方是当前浏览器截图。看清验证码后填入并提交，任务会自动继续。</div>
+        <img id="captchaImg" alt="验证码截图">
+        <div class="actions"><input id="captchaAnswer" type="text" placeholder="输入验证码" style="max-width:240px">
+          <button class="btn" onclick="submitCaptcha()">提交验证码</button></div>
+      </div>
+    </div>
+
+    <div class="card col-4">
+      <h2>运行日志（尾部）</h2>
+      <pre id="fileLog" style="height:270px"></pre>
+      <div class="hint">日志与验证码截图保存在容器 <span class="code">/app/logs</span>，请挂载出来。</div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+let state=null, sites=[], schedules=[], curRun=0, curPos=0, timer=null;
+const $=id=>document.getElementById(id);
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2600)}
+async function api(p,method='GET',body){const r=await fetch(p,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});return r.json()}
+
+function renderSites(){
+  const box=$('siteList');box.innerHTML='';
+  if(!sites.length)box.innerHTML='<div class="hint">还没有网站，点「添加网站」开始。</div>';
+  sites.forEach((s,i)=>{
+    const d=document.createElement('div');d.className='site';
+    const f=(key,label,type='text')=>`<div><label>${label}</label><input type="${type}" value="${(s[key]||'').toString().replace(/"/g,'&quot;')}" onchange="sites[${i}].${key}=this.value"></div>`;
+    d.innerHTML=`
+      <div class="row four">
+        <label class="toggle"><input type="checkbox" ${s.enabled?'checked':''} onchange="sites[${i}].enabled=this.checked">启用</label>
+        ${f('name','网站名称')}${f('base_url','站点地址')}${f('login_path','登录路径')}
+      </div>
+      <div class="row four">${f('username','用户名')}${f('password','密码（留空不改）','password')}${f('proxy','代理（覆盖全局）')}
+        <div><label>快捷操作</label><div class="actions"><button class="btn soft icon-btn" onclick="run('keepalive',sites[${i}].id)">执行</button><button class="btn ghost icon-btn" onclick="sites.splice(${i},1);renderSites()">删除</button></div></div>
+      </div>
+      <details><summary>高级：CSS 选择器 / 验证码关键词</summary>
+        <div class="row four" style="margin-top:10px">
+          ${f('sel_user','用户名选择器')}${f('sel_pwd','密码选择器')}${f('sel_submit','提交按钮选择器')}${f('sel_captcha','验证码选择器')}
+        </div>
+      </details>`;
+    box.appendChild(d);
+  });
+  const sel=$('runSite');const old=sel.value;sel.innerHTML='<option value="">全部启用的网站</option>'+sites.map(s=>`<option value="${s.id}">${s.name||s.id}</option>`).join('');sel.value=old;
+}
+function addSite(){sites.push({id:'site-'+Date.now(),name:'新网站',enabled:true,base_url:'https://',login_path:'/login',username:'',password:'',proxy:'',selectors:{},captcha_words:['验证码','captcha'],login_url_keywords:['login'],body_min:20});renderSites()}
+async function saveSites(){
+  const payload=sites.map(s=>({...s,selectors:{username:s.sel_user||'',password:s.sel_pwd||'',submit:s.sel_submit||'',captcha:s.sel_captcha||''},password:s.password||'******'}));
+  const r=await api('/api/sites','POST',{sites:payload});toast(r.ok?r.message:(r.error||'保存失败'));if(r.ok)refresh();
+}
+function renderSchedules(){
+  const box=$('schList');box.innerHTML='';
+  if(!schedules.length)box.innerHTML='<div class="hint">尚未设置定时任务。</div>';
+  schedules.forEach((s,i)=>{
+    const d=document.createElement('div');d.className='sch';
+    const en=`<label class="toggle"><input type="checkbox" ${s.enabled?'checked':''} onchange="schedules[${i}].enabled=this.checked">启用</label>`;
+    d.innerHTML=s.type==='interval'
+      ?`${en}<span class="grow">每隔</span><input type="number" min="1" value="${s.minutes||180}" onchange="schedules[${i}].minutes=+this.value"><span>分钟</span>`
+      :`${en}<span class="grow">每天</span><input type="text" value="${s.time||''}" placeholder="09:00" onchange="schedules[${i}].time=this.value"><span>执行</span>`;
+    const b=document.createElement('button');b.className='btn ghost icon-btn';b.textContent='删除';b.onclick=()=>{schedules.splice(i,1);renderSchedules()};d.appendChild(b);box.appendChild(d);
+  });
+}
+function addSchedule(t){schedules.push(t==='interval'?{id:'s'+Date.now(),type:'interval',minutes:180,enabled:true}:{id:'s'+Date.now(),type:'daily',time:'09:00',enabled:true});renderSchedules()}
+async function saveSchedules(){const r=await api('/api/schedules','POST',{schedules});toast(r.ok?r.message:(r.error||'保存失败'));if(r.ok)refresh()}
+
+function renderState(st){
+  state=st;const job=st.job||{},cfg=st.config||{};
+  const pill=$('statusPill');
+  pill.className='pill '+(job.running?'warn':(job.result&&job.result.startsWith('OK')?'ok':(job.result&&job.result.startsWith('FAIL')?'err':'')));
+  pill.innerHTML='<span class="dot"></span>'+(job.running?'执行中':(job.result?job.result.split('|')[0]:'空闲'));
+  $('serverTime').textContent='服务器时间 '+st.server_time;$('nextRun').textContent=st.next_run||'-';$('sNext').textContent=st.next_run||'-';
+  $('sRun').textContent=job.running?('运行中 #'+job.run_id):'空闲';$('sResult').textContent=job.result?job.result.split('|')[0]:'暂无';
+  $('sProfile').textContent=(st.sites||[]).length+' 个 / '+st.profile_count+' 份';
+  const rs=Object.entries(job.results||{}).map(([k,v])=>`<span class="code">${k}</span> ${v.split('|')[0]}`).join('　');
+  $('siteResults').innerHTML=rs?'本次结果：'+rs:'';
+  $('proxy').value=(cfg.network&&cfg.network.proxy)||'';
+  $('maxWait').value=(cfg.captcha&&cfg.captcha.max_wait_sec)||600;
+  $('typingDelay').value=(cfg.browser&&cfg.browser.typing_delay_ms)||90;
+  $('headless').checked=!!(cfg.browser&&cfg.browser.headless);
+  sites=(st.sites||[]).map(s=>({...s,sel_user:(s.selectors||{}).username,sel_pwd:(s.selectors||{}).password,sel_submit:(s.selectors||{}).submit,sel_captcha:(s.selectors||{}).captcha}));
+  renderSites();schedules=st.schedules||[];renderSchedules();
+  if(job.running){curRun=job.run_id;startPolling()}else stopPolling();
+}
+async function refresh(){try{const st=await api('/api/state');if(st.ok)renderState(st)}catch(e){toast('无法连接服务')}}
+async function saveConfig(){const r=await api('/api/config','POST',{proxy:$('proxy').value,max_wait_sec:+$('maxWait').value,typing_delay_ms:+$('typingDelay').value,headless:$('headless').checked});toast(r.ok?r.message:(r.error||'保存失败'));refresh()}
+async function run(mode,site){const r=await api('/api/run','POST',{mode,site:site||$('runSite').value||undefined});if(!r.ok){toast(r.error||'启动失败');return}curRun=r.run;curPos=0;$('logBox').textContent='';toast('任务已启动 #'+r.run);startPolling();refresh()}
+function stopPolling(){if(timer){clearInterval(timer);timer=null}}
+function startPolling(){if(timer)return;timer=setInterval(pollJob,1200);pollJob()}
+async function pollJob(){
+  try{const r=await api('/api/job?run='+curRun+'&pos='+curPos);if(!r.ok){stopPolling();return}
+    if(r.lines.length){$('logBox').textContent+=r.lines.join('\n')+'\n';curPos=r.pos;const b=$('logBox');b.scrollTop=b.scrollHeight}
+    const box=$('captchaBox');if(r.captcha){box.style.display='block';$('captchaImg').src='/captcha.png?run='+curRun+'&t='+Date.now()}else box.style.display='none';
+    if(r.done){stopPolling();refresh();loadFileLog()}
+  }catch(e){}
+}
+async function submitCaptcha(){const r=await api('/api/captcha','POST',{run:curRun,answer:$('captchaAnswer').value});toast(r.ok?r.message:(r.error||'提交失败'));if(r.ok)$('captchaAnswer').value=''}
+async function loadFileLog(){try{const r=await api('/api/logs?lines=200');if(r.ok)$('fileLog').textContent=r.text||''}catch(e){}}
+function clearLog(){$('logBox').textContent=''}
+refresh();loadFileLog();setInterval(()=>{refresh();loadFileLog()},8000);
+</script>
+</body>
+</html>
